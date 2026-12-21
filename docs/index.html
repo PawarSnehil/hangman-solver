@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Play Hangman on a neon skyline. Compare information gain with letter frequency or solve your own pattern.">
+  <meta name="theme-color" content="#080d18">
+  <title>Hangman Solver</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="words.js"></script>
+  <script defer src="results.js"></script>
+  <script defer src="solver.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a href="#play" class="brand"><img src="mark.svg" alt="" width="37" height="37"><span>Hangman <em>Solver</em></span></a>
+    <nav aria-label="Main">
+      <a href="#play" aria-current="page"><i data-icon="pad"></i>Play</a>
+      <a href="#pattern"><i data-icon="grid"></i>Pattern solver</a>
+      <a href="#benchmarks"><i data-icon="bars"></i>Benchmarks</a>
+    </nav>
+    <a class="github" href="https://github.com/PawarSnehil/hangman-solver">GitHub <i data-icon="external"></i></a>
+  </div>
+</header>
+<noscript>Enable JavaScript to run the game and the solver in your browser.</noscript>
+<main class="wrap">
+  <div class="hero">
+    <div><h1 id="heading">Play Hangman</h1><p id="intro">Solve the word before the sixth miss completes the figure.</p></div>
+    <div class="actions" id="roundActions">
+      <button id="custom"><i data-icon="edit"></i>Set word</button>
+      <button id="new" class="primary"><i data-icon="shuffle"></i>New word</button>
+    </div>
+  </div>
+  <div class="layout" id="workbench">
+    <section class="card board" id="board" aria-label="Hangman game">
+      <div class="scene">
+        <div class="counter"><span id="lives"></span><div id="meter" aria-hidden="true"></div></div>
+        <span id="starter">Free clue · I</span>
+        <svg id="sky" viewBox="0 0 300 278" role="img" aria-label="Hangman drawing">
+          <defs>
+            <linearGradient id="beam" x1="0" y1="0" x2=".85" y2="1">
+              <stop stop-color="#96fff2"/><stop offset="1" stop-color="#34cafa"/>
+            </linearGradient>
+            <path id="frame" d="M58 220V29H209M58 78L107 29M177 29V62M33 221H245"/>
+          </defs>
+          <ellipse cx="140" cy="223" rx="123" ry="9" fill="#040718" opacity=".7"/>
+          <path d="M21 220H253L266 228H10Z" fill="#132c4d" stroke="#49a2cc"/>
+          <path d="M10 228H266V232H10Z" fill="#061126"/>
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <use href="#frame" stroke="#05101e" stroke-width="11"/>
+            <use href="#frame" stroke="url(#beam)" stroke-width="4" class="neon"/>
+            <g id="figure" stroke-width="5">
+              <circle cx="177" cy="81" r="19"/>
+              <path d="M177 100V151"/>
+              <path d="M177 111L148 134"/>
+              <path d="M177 111L206 134"/>
+              <path d="M177 151L151 190"/>
+              <path d="M177 151L203 190"/>
+            </g>
+          </g>
+          <g fill="#baffff" stroke="#042732" stroke-width="2">
+            <circle cx="58" cy="29" r="4"/><circle cx="177" cy="29" r="3.7"/>
+            <circle cx="58" cy="78" r="3.2"/><circle cx="107" cy="29" r="3.2"/>
+          </g>
+        </svg>
+      </div>
+      <div class="game-body">
+        <div id="tiles" class="tiles"></div>
+        <div id="feedback" role="status"></div>
+        <div id="ending" hidden><b id="result"></b><span id="answer"></span><button id="again" class="primary">Play again</button></div>
+        <div id="keyboard" aria-label="Letter keyboard"></div>
+        <div class="help"><i data-icon="keyboard"></i>Type a letter or tap a key</div>
+      </div>
+    </section>
+    <section class="card manual" id="manual" hidden>
+      <h2>Enter your clues</h2>
+      <p>Use an underscore for every blank. Include every occurrence of a revealed letter.</p>
+      <div class="inputs">
+        <label>Word pattern<input id="mask" autocomplete="off" spellcheck="false" maxlength="24" value="__TT__" placeholder="__TT__"></label>
+        <label>Missed letters<input id="wrong" autocomplete="off" spellcheck="false" maxlength="24" value="A, S" placeholder="A, S"></label>
+      </div>
+      <div id="error" role="alert"></div>
+      <div id="placeBox">
+        <div id="slots" class="tiles"></div>
+        <p id="instructions"></p>
+        <div class="actions">
+          <button class="primary" id="apply">Apply positions</button>
+          <button id="absent">Mark as miss</button>
+        </div>
+      </div>
+      <div class="manual-bottom">
+        <button class="plain" id="undo"><i data-icon="undo"></i>Undo</button>
+        <button class="plain" id="example">Reset example</button>
+      </div>
+    </section>
+    <aside class="card assistant" aria-label="Solver advice">
+      <div class="row"><h2><i data-icon="spark"></i>Solver analysis</h2><button class="plain" id="explain"><i data-icon="info"></i>How it works</button></div>
+      <div id="strategies" class="switch" role="group" aria-label="Ranking strategy">
+        <button data-policy="entropy" aria-pressed="true">Information gain</button>
+        <button data-policy="frequency" aria-pressed="false">Frequency</button>
+      </div>
+      <div id="suggestion"></div>
+      <div id="ranking"></div>
+      <div id="controls" class="actions">
+        <button id="guess" class="primary">Guess</button>
+        <button id="auto"><i data-icon="play"></i>Auto-play</button>
+      </div>
+    </aside>
+  </div>
+  <section id="history" class="card history">
+    <div class="row"><h2>Guess history</h2><button id="restart" class="plain"><i data-icon="undo"></i>Restart word</button></div>
+    <div id="log"></div>
+  </section>
+  <section id="evaluation" hidden>
+    <div class="row eval-header">
+      <div class="switch" role="group" aria-label="Evaluation vocabulary">
+        <button data-run="included" aria-pressed="true">In dictionary</button>
+        <button data-run="withheld" aria-pressed="false">Held out</button>
+      </div>
+      <a href="https://github.com/PawarSnehil/hangman-solver/blob/main/benchmark.js">Evaluation code<i data-icon="external"></i></a>
+    </div>
+    <div id="scores"></div>
+    <div class="card breakdown">
+      <h2>Win rate by word length</h2><p id="testDesc"></p>
+      <div id="lengths"></div>
+      <div id="finding"></div>
+    </div>
+    <p class="fine">Both solvers get six misses and no opening clue. The same test words are used in each condition. Results describe this vocabulary and split.</p>
+  </section>
+</main>
+<footer class="wrap">
+  <span>Words adapted from <a href="https://www.eff.org/dice">EFF's Large Wordlist</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+  <a href="https://github.com/PawarSnehil/hangman-solver#how-the-solver-works">Source and methodology<i data-icon="external"></i></a>
+</footer>
+<dialog id="wordDialog" aria-labelledby="wordTitle">
+  <form id="wordForm">
+    <h2 id="wordTitle">Challenge the solver</h2>
+    <p>Enter a secret word of 3–12 letters. It stays in this browser. Share the screen after you start the round.</p>
+    <label>Secret word<input id="secret" type="password" autocomplete="off" required maxlength="12" minlength="3" pattern="[a-zA-Z]{3,12}" title="Use 3–12 letters A–Z" autofocus></label>
+    <div class="actions"><button type="button" data-close>Cancel</button><button class="primary" type="submit">Start round</button></div>
+  </form>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h2 id="guideTitle">How it works</h2>
+  <p>Each miss draws one part of the figure. The sixth ends the game. A hit reveals every copy of the letter. Take a suggestion, play on your own or try auto-play.</p>
+  <h3>Frequency</h3><p>Pick the letter present in the most matching words. A repeated letter still counts as one hit.</p>
+  <h3>Information gain</h3><p>Pick the letter whose possible reveals split the words most evenly. More bits mean a bigger expected reduction in uncertainty. A miss is also a useful result.</p>
+  <h3>When no words match</h3><p>Both strategies estimate likely letters using adjacent characters in the dictionary. These estimates can be wrong, especially for names and rare words.</p>
+  <div class="actions"><button class="primary" data-close>Got it</button></div>
+</dialog>
+</body>
+</html>
