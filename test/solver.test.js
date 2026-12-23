@@ -124,7 +124,7 @@ test('a win stops further moves and restarting restores the free clue', () => {
 test('play pool is fully covered and automatic guesses always terminate', () => {
   for (const word of ROUNDS) {
     assert.ok(words.includes(word));
-    for (const strategy of ['frequency','entropy']) {
+    for (const strategy of ['frequency','entropy','neural','tactical']) {
       const outcome = play(word, solver, strategy);
       assert.ok(!outcome.fallback && outcome.guesses <= 26);
     }
@@ -141,8 +141,9 @@ test('benchmark split is repeatable and holds out entire words', () => {
   assert.equal(results.train, train.length);
 });
 
-test('both strategies report every target in both conditions', () => {
+test('all four strategies report every target in both conditions', () => {
   for (const condition of ['included','withheld']) {
+    assert.equal(Object.keys(results[condition]).length,4);
     for (const rows of Object.values(results[condition])) {
       assert.equal(rows.all.games,results.test);
       const lengths = Object.keys(rows).filter(key => key !== 'all');

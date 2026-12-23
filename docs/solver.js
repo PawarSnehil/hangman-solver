@@ -1,5 +1,6 @@
 // Shared browser and Node solver. Its only inputs during a round are public clues.
 const Solver = (() => {
+  const agent = typeof module === 'undefined' ? Strategy : require('./strategy');
   const alphabet = 'abcdefghijklmnopqrstuvwxyz';
   const limit = 6;
   const code = c => c.charCodeAt(0) - 97;
@@ -133,20 +134,25 @@ const Solver = (() => {
     const index = indexWords(words);
     const counts = contexts(words);
     function analyze(pattern, missed = '', strategy = 'entropy') {
-      if (!['frequency', 'entropy'].includes(strategy)) throw Error('Unknown strategy.');
+      if (!['frequency', 'entropy', 'tactical','neural'].includes(strategy)) throw Error('Unknown strategy.');
       const state = clues(pattern, missed);
-      const used = new Set(state.pattern.replaceAll('_', '') + state.missed);
+      const used = new Set(state.pattern.replace(/_/g, '') + state.missed);
       const matches = candidates(index.get(state.pattern.length), state.pattern, used);
       const available = [...alphabet].filter(c => !used.has(c));
       const done = !state.pattern.includes('_') || state.missed.length >= limit;
       let options = [];
-      if (!done) {
+      const useNetwork = strategy === 'neural' || (!matches.length && strategy === 'tactical');
+      if (!done && useNetwork) {
+        options = agent.predict(state.pattern, used, available);
+        options.sort((a,b) => rank(a,b,'frequency'));
+      } else if (!done) {
         options = matches.length
           ? available.map(c => measure(matches, c)).filter(option => option.hits)
           : fallback(state.pattern, available, counts);
-        options.sort((a, b) => rank(a, b, strategy));
+        if (strategy === 'tactical') agent.order(options, matches, limit-state.missed.length);
+        else options.sort((a, b) => rank(a, b, strategy));
       }
-      return {count: matches.length, options, mode: matches.length ? 'exact' : 'fallback'};
+      return {count: matches.length, options, mode:useNetwork ? 'neural' : matches.length ? 'exact' : 'fallback'};
     }
     return {analyze};
   }

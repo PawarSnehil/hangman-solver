@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Solver = require('./docs/solver');
 const words = require('./docs/words');
+const policies = ['tactical','neural','frequency','entropy'];
 
 function split(vocabulary, seed = 42) {
   const train = [], test = [];
@@ -26,7 +27,7 @@ function play(secret, solver, strategy) {
   let guesses = 0, fallback = false;
   while (state.pattern.includes('_') && state.missed.length < Solver.limit) {
     const result = solver.analyze(state.pattern, state.missed, strategy);
-    fallback ||= result.mode === 'fallback';
+    fallback ||= result.count === 0;
     const next = Solver.guess(secret, state, result.options[0].letter);
     if (next === state) throw Error('Repeated or invalid guess');
     state = next;
@@ -38,7 +39,7 @@ function play(secret, solver, strategy) {
 function evaluate(vocabulary, targets) {
   const solver = Solver.create(vocabulary);
   const summary = {};
-  for (const strategy of ['frequency', 'entropy']) {
+  for (const strategy of policies) {
     const rows = {};
     for (const target of targets) {
       const game = play(target, solver, strategy);
@@ -61,7 +62,7 @@ if (require.main === module) {
   const report = {size: words.length, train: train.length, test: test.length,
     included: evaluate(words, test), withheld: evaluate(train, test)};
   for (const condition of ['included', 'withheld']) {
-    for (const strategy of ['frequency','entropy']) {
+    for (const strategy of policies) {
       const r = report[condition][strategy].all;
       console.log(condition, strategy, r.wins + '/' + r.games,
         (100*r.wins/r.games).toFixed(1) + '%', (r.misses/r.games).toFixed(2), 'mean misses');

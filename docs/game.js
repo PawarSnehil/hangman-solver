@@ -16,10 +16,12 @@ function round(secret, free = '') {
   let state = gameRules.clues('_'.repeat(secret.length));
   if (free) state = gameRules.guess(secret, state, free);
   const turns = [];
+  let conceded = false;
   function finished() {
-    return !state.pattern.includes('_') || state.missed.length === gameRules.limit;
+    return conceded || !state.pattern.includes('_') || state.missed.length === gameRules.limit;
   }
   function submit(letter, source) {
+    if (finished()) return false;
     const next = gameRules.guess(secret, state, letter);
     if (next === state) return false;
     turns.push({letter, source, hit: next.pattern !== state.pattern, pattern: next.pattern});
@@ -30,9 +32,52 @@ function round(secret, free = '') {
     get state() { return state; },
     get answer() { return finished() ? secret : null; },
     get won() { return !state.pattern.includes('_'); },
+    concede() { if (!finished()) conceded = true; },
     restart: () => round(secret, free),
     free, turns, submit, finished
   };
 }
 
-if (typeof module !== 'undefined') module.exports = {ROUNDS, round};
+// One entry per UTC day. A fixed stride visits the entire play pool.
+function dailyWord(now = Date.now()) {
+  return ROUNDS[(Math.floor(now / 86400000) * (ROUNDS.length - 1)) % ROUNDS.length];
+}
+
+// The two referees share a puzzle. Only the opponent's own public clues
+// reach the agent. The clock advances only during visible play.
+function duel(player, solver) {
+  const rival = player.restart();
+  const interval = 4000;
+  let remaining = interval;
+  function tick(ms) {
+    if (!player.turns.length || player.finished() || rival.finished()) return false;
+    remaining -= ms;
+    let moved = false;
+    while (remaining <= 0 && !rival.finished()) {
+      const {pattern, missed} = rival.state;
+      const choice = solver.analyze(pattern, missed, 'tactical').options[0];
+      rival.submit(choice.letter, 'Rival');
+      remaining += interval;
+      moved = true;
+    }
+    if (rival.won) player.concede();
+    return moved;
+  }
+  return {
+    tick, rival,
+    get remaining() { return Math.max(0, remaining); },
+    get progress() { return Math.max(0, remaining / interval); }
+  };
+}
+
+function points(game) {
+  let combo = 0, score = 0;
+  for (const turn of game.turns) {
+    combo = turn.hit ? combo+1 : 0;
+    score += 10 * Math.min(5, combo);
+  }
+  if (game.won) score += 25 * (gameRules.limit - game.state.missed.length);
+  return {score, combo: Math.min(5, combo)};
+}
+
+if (typeof module !== 'undefined') module.exports = {ROUNDS, round, dailyWord, duel, points};

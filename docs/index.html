@@ -3,18 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Play Hangman on a neon skyline. Compare information gain with letter frequency or solve your own pattern.">
-  <meta name="theme-color" content="#080d18">
-  <title>Hangman Solver</title>
+  <meta name="description" content="Play a Wild West word duel, try the daily Hangman puzzle, or compare four letter strategies on 1,553 words.">
+  <meta name="theme-color" content="#15120f">
+  <title>Hangman Solver · High Noon</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script defer src="words.js"></script>
   <script defer src="results.js"></script>
+  <script defer src="network.js"></script>
+  <script defer src="strategy.js"></script>
   <script defer src="solver.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="arcade.js"></script>
   <script defer src="app.js"></script>
 </head>
-<body>
+<body data-view="play" data-arena="west">
 <header>
   <div class="wrap top">
     <a href="#play" class="brand"><img src="mark.svg" alt="" width="37" height="37"><span>Hangman <em>Solver</em></span></a>
@@ -23,14 +26,25 @@
       <a href="#pattern"><i data-icon="grid"></i>Pattern solver</a>
       <a href="#benchmarks"><i data-icon="bars"></i>Benchmarks</a>
     </nav>
-    <a class="github" href="https://github.com/PawarSnehil/hangman-solver">GitHub <i data-icon="external"></i></a>
+    <div class="tools">
+      <button id="sound" class="plain" aria-pressed="false" aria-label="Sound"></button>
+      <a class="github" href="https://github.com/PawarSnehil/hangman-solver">GitHub <i data-icon="external"></i></a>
+    </div>
   </div>
 </header>
 <noscript>Enable JavaScript to run the game and the solver in your browser.</noscript>
 <main class="wrap">
   <div class="hero">
-    <div><h1 id="heading">Play Hangman</h1><p id="intro">Solve the word before the sixth miss completes the figure.</p></div>
+    <div class="intro"><h1 id="heading">Play Hangman</h1><p id="intro">Solve the word before the sixth miss completes the figure.</p></div>
     <div class="actions" id="roundActions">
+      <div class="switch" role="group" aria-label="Game mode" id="modes">
+        <button data-mode="classic" aria-pressed="true">Classic</button>
+        <button data-mode="duel" aria-pressed="false"><i data-icon="bolt"></i>Quick Draw</button>
+        <button data-mode="daily" aria-pressed="false"><i data-icon="day"></i>Daily</button>
+      </div>
+      <label class="arena"><i data-icon="land"></i>
+        <select id="arena" aria-label="Scenery"><option value="west">High Noon</option><option value="city">Neon City</option></select>
+      </label>
       <button id="custom"><i data-icon="edit"></i>Set word</button>
       <button id="new" class="primary"><i data-icon="shuffle"></i>New word</button>
     </div>
@@ -38,40 +52,45 @@
   <div class="layout" id="workbench">
     <section class="card board" id="board" aria-label="Hangman game">
       <div class="scene">
-        <div class="counter"><span id="lives"></span><div id="meter" aria-hidden="true"></div></div>
-        <span id="starter">Free clue · I</span>
-        <svg id="sky" viewBox="0 0 300 278" role="img" aria-label="Hangman drawing">
-          <defs>
-            <linearGradient id="beam" x1="0" y1="0" x2=".85" y2="1">
-              <stop stop-color="#96fff2"/><stop offset="1" stop-color="#34cafa"/>
-            </linearGradient>
-            <path id="frame" d="M58 220V29H209M58 78L107 29M177 29V62M33 221H245"/>
-          </defs>
-          <ellipse cx="140" cy="223" rx="123" ry="9" fill="#040718" opacity=".7"/>
-          <path d="M21 220H253L266 228H10Z" fill="#132c4d" stroke="#49a2cc"/>
-          <path d="M10 228H266V232H10Z" fill="#061126"/>
-          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-            <use href="#frame" stroke="#05101e" stroke-width="11"/>
-            <use href="#frame" stroke="url(#beam)" stroke-width="4" class="neon"/>
-            <g id="figure" stroke-width="5">
-              <circle cx="177" cy="81" r="19"/>
-              <path d="M177 100V151"/>
-              <path d="M177 111L148 134"/>
-              <path d="M177 111L206 134"/>
-              <path d="M177 151L151 190"/>
-              <path d="M177 151L203 190"/>
+        <div class="art">
+          <svg id="sky" viewBox="0 0 900 300" role="img" aria-label="Hangman drawing">
+            <defs>
+              <path id="timber" d="M566 270V48M414 56H586M566 118L505 56M526 268L566 216 606 268M363 270H628"/>
+              <path id="rope" d="M453 59V107M448 62H458M448 67H458M448 72H458"/>
+            </defs>
+            <ellipse cx="497" cy="279" rx="149" ry="7" fill="#100912" opacity=".63"/>
+            <g fill="none" stroke-linecap="square">
+              <use href="#timber" class="edge" stroke-width="17"/>
+              <use href="#timber" class="wood" stroke-width="12"/>
+              <use href="#timber" class="grain" stroke-width="3" x="-3" y="-3"/>
+              <g stroke-width="4" class="edge">
+                <path d="M566 56h.5M566 118h.5M505 56h.5M566 216h.5M526 270h.5M606 270h.5"/>
+              </g>
+              <g id="cord">
+                <use href="#rope" class="edge" stroke-width="7"/>
+                <use href="#rope" class="twine" stroke-width="3"/>
+              </g>
+              <g id="figure" stroke-linecap="round">
+                <circle cx="453" cy="124" r="17"/>
+                <path d="M453 141V193"/>
+                <path d="M453 150L422 174"/>
+                <path d="M453 150L484 174"/>
+                <path d="M453 193L426 233"/>
+                <path d="M453 193L480 233"/>
+              </g>
             </g>
-          </g>
-          <g fill="#baffff" stroke="#042732" stroke-width="2">
-            <circle cx="58" cy="29" r="4"/><circle cx="177" cy="29" r="3.7"/>
-            <circle cx="58" cy="78" r="3.2"/><circle cx="107" cy="29" r="3.2"/>
-          </g>
-        </svg>
+            <g id="shots" aria-hidden="true"></g>
+          </svg>
+        </div>
+        <div class="counter hud"><div id="meter" aria-hidden="true"></div><span id="lives"></span></div>
+        <div class="tally hud"><span id="combo"></span><span class="coin">★</span><span id="points"></span></div>
+        <div id="race" hidden class="hud"><span id="raceStatus"></span><div><span id="clock"></span></div></div>
+        <span id="starter" class="hud">Free clue · I</span>
       </div>
-      <div class="game-body">
+      <div class="card game-body">
         <div id="tiles" class="tiles"></div>
         <div id="feedback" role="status"></div>
-        <div id="ending" hidden><b id="result"></b><span id="answer"></span><button id="again" class="primary">Play again</button></div>
+        <div id="ending" role="status" hidden><b id="result"></b><span id="answer"></span><button id="again" class="primary">Play again</button></div>
         <div id="keyboard" aria-label="Letter keyboard"></div>
         <div class="help"><i data-icon="keyboard"></i>Type a letter or tap a key</div>
       </div>
@@ -98,9 +117,11 @@
       </div>
     </section>
     <aside class="card assistant" aria-label="Solver advice">
-      <div class="row"><h2><i data-icon="spark"></i>Solver analysis</h2><button class="plain" id="explain"><i data-icon="info"></i>How it works</button></div>
+      <div class="row"><h2><i data-icon="spark"></i><span id="sideTitle">Solver</span></h2><button class="plain" id="explain"><i data-icon="info"></i>How it works</button></div>
       <div id="strategies" class="switch" role="group" aria-label="Ranking strategy">
-        <button data-policy="entropy" aria-pressed="true">Information gain</button>
+        <button data-policy="tactical" aria-pressed="true">Tactical</button>
+        <button data-policy="neural" aria-pressed="false">Neural</button>
+        <button data-policy="entropy" aria-pressed="false">Entropy</button>
         <button data-policy="frequency" aria-pressed="false">Frequency</button>
       </div>
       <div id="suggestion"></div>
@@ -129,7 +150,7 @@
       <div id="lengths"></div>
       <div id="finding"></div>
     </div>
-    <p class="fine">Both solvers get six misses and no opening clue. The same test words are used in each condition. Results describe this vocabulary and split.</p>
+    <p class="fine">All four strategies get six misses and no opening clue. The same test words are used in each condition. Results describe this vocabulary and split.</p>
   </section>
 </main>
 <footer class="wrap">
@@ -147,9 +168,14 @@
 <dialog id="guide" aria-labelledby="guideTitle">
   <h2 id="guideTitle">How it works</h2>
   <p>Each miss draws one part of the figure. The sixth ends the game. A hit reveals every copy of the letter. Take a suggestion, play on your own or try auto-play.</p>
+  <h3>Quick Draw and Daily</h3>
+  <p>Quick Draw starts on your first guess. Race the tactical solver on the same word. It plays every four seconds and pauses when you leave the board. If it runs out of lives, you can still finish the puzzle. Daily gives everyone the same word until midnight UTC. Both modes turn off hints.</p>
+  <p>Hits score 10 points each, multiplied by your consecutive hits up to 5×. Solve the word for 25 more points per life left.</p>
+  <h3>Tactical</h3><p>Balance hit rate with information, playing more cautiously as lives run out. With ten or fewer matches, search future reveals for the move that keeps the most answers winnable. With zero matches, switch to the neural model.</p>
+  <h3>Neural</h3><p>A small network trained on 6,219 words predicts each gap from nearby letters and previous guesses. It combines predictions across gaps. The estimates can be wrong, especially on repeated letters.</p>
   <h3>Frequency</h3><p>Pick the letter present in the most matching words. A repeated letter still counts as one hit.</p>
   <h3>Information gain</h3><p>Pick the letter whose possible reveals split the words most evenly. More bits mean a bigger expected reduction in uncertainty. A miss is also a useful result.</p>
-  <h3>When no words match</h3><p>Both strategies estimate likely letters using adjacent characters in the dictionary. These estimates can be wrong, especially for names and rare words.</p>
+  <h3>When no words match</h3><p>Frequency and entropy estimate likely letters using adjacent characters in the dictionary. These estimates can be wrong, especially for names and rare words.</p>
   <div class="actions"><button class="primary" data-close>Got it</button></div>
 </dialog>
 </body>
